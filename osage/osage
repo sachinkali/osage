@@ -1,0 +1,27 @@
+#!/bin/bash
+# ------------------------------
+# OSAGE: OS Installation Age
+# ------------------------------
+
+PUBKEY="/usr/local/bin/osage_pubkey.asc"
+SIGFILE="/usr/local/bin/osage.sig"
+SCRIPT="$0"
+
+# Integrity check
+if ! gpg --verify "$SIGFILE" "$SCRIPT" &>/dev/null; then
+    echo -e "\033[0;31m⚠ Script integrity check failed! Unauthorized modification detected.\033[0m"
+    exit 1
+fi
+
+# --- Actual script ---
+ROOT_DEV=$(df / | tail -1 | awk '{print $1}')
+install_date=$(sudo tune2fs -l "$ROOT_DEV" | grep 'Filesystem created:' | cut -d':' -f2- | xargs)
+
+total_days=$(( ( $(date +%s) - $(date -d "$install_date" +%s) ) / 86400 ))
+years=$(( total_days / 365 ))
+months=$(( (total_days % 365) / 30 ))
+days=$(( (total_days % 365) % 30 ))
+
+echo -e "📅 Installed on: $install_date"
+echo -e "🎉 Your OS has been alive for $years years, $months months, and $days days!"
+
